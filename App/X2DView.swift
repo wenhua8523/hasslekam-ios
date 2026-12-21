@@ -369,7 +369,11 @@ struct X2DView: View {
     }
 
     private func focalButton(_ option: FocalOption, scale s: CGFloat) -> some View {
-        let selected = option.id == focalID
+        let selected: Bool = option.id == focalID
+        let textColor: Color = selected ? hexColor(0xFF8A2A) : .white
+        let fillColor: Color = Color.white.opacity(selected ? 0.16 : 0.08)
+        let strokeColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.28)
+        let strokeWidth: CGFloat = selected ? 2 : 1
         return Button {
             haptic(.light)
             actions.selectFocal(option)
@@ -381,11 +385,10 @@ struct X2DView: View {
                     .font(.system(size: 9 * s, weight: .medium))
                     .opacity(0.75)
             }
-            .foregroundColor(selected ? hexColor(0xFF8A2A) : .white)
+            .foregroundColor(textColor)
             .frame(width: 56 * s, height: 56 * s)
-            .background(Circle().fill(Color.white.opacity(selected ? 0.16 : 0.08)))
-            .overlay(Circle().stroke(selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.28),
-                                     lineWidth: selected ? 2 : 1))
+            .background(Circle().fill(fillColor))
+            .overlay(Circle().stroke(strokeColor, lineWidth: strokeWidth))
         }
         .buttonStyle(.plain)
     }

@@ -177,16 +177,27 @@ struct CircleIconButton: View {
     var dark: Bool = true
     var action: () -> Void
 
+    private var fillColor: Color {
+        dark ? Color.black.opacity(0.42) : Color.white.opacity(0.75)
+    }
+
+    private var strokeColor: Color {
+        Color.white.opacity(dark ? 0.22 : 0.5)
+    }
+
+    private var iconColor: Color {
+        if active { return hexColor(0xFF8A2A) }
+        return dark ? .white : hexColor(0x222226)
+    }
+
     var body: some View {
         Button(action: { haptic(.light); action() }) {
             ZStack {
-                Circle()
-                    .fill(dark ? Color.black.opacity(0.42) : Color.white.opacity(0.75))
-                Circle()
-                    .stroke(Color.white.opacity(dark ? 0.22 : 0.5), lineWidth: 0.8)
+                Circle().fill(fillColor)
+                Circle().stroke(strokeColor, lineWidth: 0.8)
                 Image(systemName: icon)
                     .font(.system(size: size * 0.42, weight: .medium))
-                    .foregroundColor(active ? hexColor(0xFF8A2A) : (dark ? .white : hexColor(0x222226)))
+                    .foregroundColor(iconColor)
             }
             .frame(width: size, height: size)
         }
@@ -201,21 +212,29 @@ struct CapsuleChip: View {
     var fontSize: CGFloat = 12
     var action: () -> Void
 
+    private var textColor: Color {
+        if active { return hexColor(0xFF8A2A) }
+        return dark ? .white : hexColor(0x222226)
+    }
+
+    private var fillColor: Color {
+        dark ? Color.black.opacity(0.42) : Color.white.opacity(0.8)
+    }
+
+    private var strokeColor: Color {
+        if active { return hexColor(0xFF8A2A).opacity(0.7) }
+        return Color.white.opacity(dark ? 0.22 : 0.5)
+    }
+
     var body: some View {
         Button(action: { haptic(.light); action() }) {
             Text(text)
                 .font(.system(size: fontSize, weight: .semibold, design: .rounded))
-                .foregroundColor(active ? hexColor(0xFF8A2A) : (dark ? .white : hexColor(0x222226)))
+                .foregroundColor(textColor)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(
-                    Capsule().fill(dark ? Color.black.opacity(0.42) : Color.white.opacity(0.8))
-                )
-                .overlay(
-                    Capsule().stroke(active ? hexColor(0xFF8A2A).opacity(0.7)
-                                             : Color.white.opacity(dark ? 0.22 : 0.5),
-                                     lineWidth: 0.8)
-                )
+                .background(Capsule().fill(fillColor))
+                .overlay(Capsule().stroke(strokeColor, lineWidth: 0.8))
         }
         .buttonStyle(.plain)
     }

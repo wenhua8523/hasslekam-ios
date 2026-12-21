@@ -10,21 +10,21 @@ struct X2DBootView: View {
             let w = geo.size.width
             let h = geo.size.height
             TimelineView(.animation) { timeline in
-                let elapsed = timeline.date.timeIntervalSince(start)
-                let p = min(max(elapsed / 5.6, 0), 1)
+                let elapsed: Double = timeline.date.timeIntervalSince(start)
+                let p: Double = min(max(elapsed / 5.6, 0), 1)
 
-                let blackAlpha = 1 - phase(p, 0.92, 1.0)
-                let hAlpha = phase(p, 0.03, 0.17) * (1 - phase(p, 0.51, 0.58))
-                let sweep = phase(p, 0.04, 0.43)
-                let glowAlpha = phase(p, 0.20, 0.42) * (1 - phase(p, 0.49, 0.58)) * 0.52
-                let strokeGlow = phase(p, 0.28, 0.40) * (1 - phase(p, 0.44, 0.51))
-                let whiteFill = phase(p, 0.30, 0.44) * (1 - phase(p, 0.51, 0.58))
-                let wordAlpha = phase(p, 0.62, 0.78) * (1 - phase(p, 0.89, 0.96))
-                let wordExpand = 0.4 + phase(p, 0.62, 0.84) * 0.64
+                let blackAlpha: Double = 1 - phase(p, 0.92, 1.0)
+                let hAlpha: Double = phase(p, 0.03, 0.17) * (1 - phase(p, 0.51, 0.58))
+                let sweep: Double = phase(p, 0.04, 0.43)
+                let glowAlpha: Double = phase(p, 0.20, 0.42) * (1 - phase(p, 0.49, 0.58)) * 0.52
+                let strokeGlow: Double = phase(p, 0.28, 0.40) * (1 - phase(p, 0.44, 0.51))
+                let whiteFill: Double = phase(p, 0.30, 0.44) * (1 - phase(p, 0.51, 0.58))
+                let wordAlpha: Double = phase(p, 0.62, 0.78) * (1 - phase(p, 0.89, 0.96))
+                let wordExpand: Double = 0.4 + phase(p, 0.62, 0.84) * 0.64
 
-                let hHeight = min(w, h) * 0.255
-                let hWidth = hHeight * 0.82
-                let bandCenter = -0.25 + sweep * 1.5
+                let hHeight: CGFloat = min(w, h) * 0.255
+                let hWidth: CGFloat = hHeight * 0.82
+                let bandCenter: Double = -0.25 + sweep * 1.5
 
                 ZStack {
                     Color.black.opacity(blackAlpha)
@@ -68,19 +68,7 @@ struct X2DBootView: View {
                     }
 
                     if wordAlpha > 0.01 {
-                        let wordWidth = w * 0.42
-                        Text("HASSELBLAD")
-                            .font(.system(size: w * 0.037, weight: .medium, design: .serif))
-                            .italic()
-                            .kerning(w * 0.0125)
-                            .foregroundColor(.white)
-                            .frame(width: wordWidth)
-                            .mask(
-                                Rectangle()
-                                    .frame(width: wordWidth * wordExpand,
-                                           height: h * 0.3)
-                            )
-                            .opacity(wordAlpha)
+                        wordmark(w: w, h: h, wordExpand: wordExpand, wordAlpha: wordAlpha)
                     }
                 }
                 .frame(width: w, height: h)
@@ -88,6 +76,22 @@ struct X2DBootView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .allowsHitTesting(false)
+    }
+
+    private func wordmark(w: CGFloat, h: CGFloat, wordExpand: Double,
+                          wordAlpha: Double) -> some View {
+        let wordWidth: CGFloat = w * 0.42
+        return Text("HASSELBLAD")
+            .font(.system(size: w * 0.037, weight: .medium, design: .serif))
+            .italic()
+            .kerning(w * 0.0125)
+            .foregroundColor(.white)
+            .frame(width: wordWidth)
+            .mask(
+                Rectangle()
+                    .frame(width: wordWidth * wordExpand, height: h * 0.3)
+            )
+            .opacity(wordAlpha)
     }
 }
 

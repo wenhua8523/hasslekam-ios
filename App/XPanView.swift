@@ -158,20 +158,7 @@ struct XPanView: View {
             // 焦段 pills
             HStack(spacing: 8) {
                 ForEach(focalOptions) { option in
-                    let selected = option.id == focalID
-                    Button {
-                        haptic(.light)
-                        actions.selectFocal(option)
-                    } label: {
-                        Text(option.label)
-                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(selected ? .black : .white)
-                            .frame(width: 46, height: 46)
-                            .background(Circle().fill(selected ? hexColor(0xFF8A2A)
-                                                               : Color.black.opacity(0.45)))
-                            .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
-                    }
-                    .buttonStyle(.plain)
+                    focalPill(option)
                 }
             }
             .position(x: w / 2, y: h - 40)
@@ -326,23 +313,47 @@ struct XPanView: View {
     private var focalLadder: some View {
         VStack(spacing: 7) {
             ForEach(focalOptions) { option in
-                let selected = option.id == focalID
-                Button {
-                    haptic(.light)
-                    actions.selectFocal(option)
-                } label: {
-                    Text(option.label)
-                        .font(.system(size: 12, weight: selected ? .bold : .medium,
-                                      design: .rounded))
-                        .foregroundColor(selected ? hexColor(0xFF8A2A) : .white.opacity(0.85))
-                        .frame(width: 44, height: 30)
-                        .background(Capsule().fill(Color.black.opacity(selected ? 0.55 : 0.35)))
-                        .overlay(Capsule().stroke(selected ? hexColor(0xFF8A2A).opacity(0.8)
-                                                           : Color.white.opacity(0.18),
-                                                  lineWidth: 0.8))
-                }
-                .buttonStyle(.plain)
+                focalLadderItem(option)
             }
         }
+    }
+
+    private func focalPill(_ option: FocalOption) -> some View {
+        let selected: Bool = option.id == focalID
+        let textColor: Color = selected ? .black : .white
+        let fillColor: Color = selected ? hexColor(0xFF8A2A) : Color.black.opacity(0.45)
+        return Button {
+            haptic(.light)
+            actions.selectFocal(option)
+        } label: {
+            Text(option.label)
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .foregroundColor(textColor)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(fillColor))
+                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func focalLadderItem(_ option: FocalOption) -> some View {
+        let selected: Bool = option.id == focalID
+        let weight: Font.Weight = selected ? .bold : .medium
+        let textColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.85)
+        let fillColor: Color = Color.black.opacity(selected ? 0.55 : 0.35)
+        let strokeColor: Color = selected ? hexColor(0xFF8A2A).opacity(0.8)
+                                          : Color.white.opacity(0.18)
+        return Button {
+            haptic(.light)
+            actions.selectFocal(option)
+        } label: {
+            Text(option.label)
+                .font(.system(size: 12, weight: weight, design: .rounded))
+                .foregroundColor(textColor)
+                .frame(width: 44, height: 30)
+                .background(Capsule().fill(fillColor))
+                .overlay(Capsule().stroke(strokeColor, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -76,29 +76,11 @@ struct CollageView: View {
             let w = geo.size.width
             let h = geo.size.height
             TimelineView(.animation) { timeline in
-                let t = max(timeline.date.timeIntervalSince(start), 0)
-                let globalAlpha = phase(t, 0.06, 0.97)
+                let t: Double = max(timeline.date.timeIntervalSince(start), 0)
+                let globalAlpha: Double = phase(t, 0.06, 0.97)
                 ZStack {
                     ForEach(0..<8, id: \.self) { i in
-                        let column = i % 2
-                        let band = i / 2
-                        let baseX = column == 0 ? w * 0.16 : w * 0.82
-                        let bandY: [CGFloat] = [0.16, 0.31, 0.72, 0.88]
-                        let baseY = h * bandY[band]
-                        let direction: Double = band % 2 == 0 ? 1 : -1
-                        let drift = sin(t * 0.11 * direction + Double(i) * 1.7) * 34
-                        let floatY = sin(t * (0.8 + Double(i % 3) * 0.22) + Double(i)) * 9
-                        let rotation = sin(t * 0.24 + Double(i) * 2.1) * 4.5
-                        let cardW = min(w, h) * 0.52
-                        WinterCardView(seed: i * 13 + 5)
-                            .frame(width: cardW, height: cardW * 0.72)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.white.opacity(0.35), lineWidth: 1))
-                            .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
-                            .rotationEffect(.degrees(rotation))
-                            .opacity(0.84 * globalAlpha)
-                            .position(x: baseX + drift, y: baseY + floatY)
+                        collageCard(index: i, t: t, w: w, h: h, globalAlpha: globalAlpha)
                     }
                     // 中央暗角衬托文字
                     Ellipse()
@@ -111,5 +93,28 @@ struct CollageView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private func collageCard(index i: Int, t: Double, w: CGFloat, h: CGFloat,
+                             globalAlpha: Double) -> some View {
+        let column: Int = i % 2
+        let band: Int = i / 2
+        let baseX: CGFloat = column == 0 ? w * 0.16 : w * 0.82
+        let bandY: [CGFloat] = [0.16, 0.31, 0.72, 0.88]
+        let baseY: CGFloat = h * bandY[band]
+        let direction: Double = band % 2 == 0 ? 1 : -1
+        let drift: Double = sin(t * 0.11 * direction + Double(i) * 1.7) * 34
+        let floatY: Double = sin(t * (0.8 + Double(i % 3) * 0.22) + Double(i)) * 9
+        let rotation: Double = sin(t * 0.24 + Double(i) * 2.1) * 4.5
+        let cardW: CGFloat = min(w, h) * 0.52
+        return WinterCardView(seed: i * 13 + 5)
+            .frame(width: cardW, height: cardW * 0.72)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.white.opacity(0.35), lineWidth: 1))
+            .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
+            .rotationEffect(.degrees(rotation))
+            .opacity(0.84 * globalAlpha)
+            .position(x: baseX + drift, y: baseY + floatY)
     }
 }

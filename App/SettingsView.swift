@@ -91,32 +91,38 @@ struct SettingsView: View {
                 .foregroundColor(.white.opacity(0.85))
             HStack(spacing: 8) {
                 ForEach(FrameStyle.allCases) { style in
-                    let selected = settings.frameStyle == style
-                    Button {
-                        settings.frameStyle = style
-                        haptic(.light)
-                    } label: {
-                        VStack(spacing: 6) {
-                            framePreview(style)
-                            Text(style.title)
-                                .font(.system(size: 10.5, weight: .medium))
-                                .foregroundColor(selected ? hexColor(0xFF8A2A) : .white.opacity(0.75))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.white.opacity(selected ? 0.14 : 0.05)))
-                        .overlay(RoundedRectangle(cornerRadius: 12)
-                            .stroke(selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.12),
-                                    lineWidth: selected ? 1.4 : 0.8))
-                    }
-                    .buttonStyle(.plain)
+                    frameStyleChip(style)
                 }
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func frameStyleChip(_ style: FrameStyle) -> some View {
+        let selected: Bool = settings.frameStyle == style
+        let textColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.75)
+        let fillColor: Color = Color.white.opacity(selected ? 0.14 : 0.05)
+        let strokeColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.12)
+        let strokeWidth: CGFloat = selected ? 1.4 : 0.8
+        return Button {
+            settings.frameStyle = style
+            haptic(.light)
+        } label: {
+            VStack(spacing: 6) {
+                framePreview(style)
+                Text(style.title)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundColor(textColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(fillColor))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .stroke(strokeColor, lineWidth: strokeWidth))
+        }
+        .buttonStyle(.plain)
     }
 
     private func framePreview(_ style: FrameStyle) -> some View {
@@ -213,18 +219,19 @@ struct SettingsView: View {
     }
 
     private func languageButton(code: String, label: String) -> some View {
-        let selected = settings.language == code
+        let selected: Bool = settings.language == code
+        let textColor: Color = selected ? .black : .white
+        let fillColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1)
         return Button {
             settings.language = code
             haptic(.light)
         } label: {
             Text(label)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(selected ? .black : .white)
+                .foregroundColor(textColor)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .background(Capsule().fill(selected ? hexColor(0xFF8A2A)
-                                                    : Color.white.opacity(0.1)))
+                .background(Capsule().fill(fillColor))
         }
         .buttonStyle(.plain)
     }
@@ -327,24 +334,29 @@ struct SettingsView: View {
             Spacer()
             HStack(spacing: 4) {
                 ForEach(Array(options.enumerated()), id: \.offset) { pair in
-                    let option = pair.element
-                    let selected = selection.wrappedValue == option.1
-                    Button {
-                        selection.wrappedValue = option.1
-                        haptic(.light)
-                    } label: {
-                        Text(option.0)
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundColor(selected ? .black : .white.opacity(0.8))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(selected ? hexColor(0xFF8A2A)
-                                                                : Color.white.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
+                    segmentedChip(option: pair.element, selection: selection)
                 }
             }
         }
         .padding(.vertical, 5)
+    }
+
+    private func segmentedChip(option: (String, Bool),
+                               selection: Binding<Bool>) -> some View {
+        let selected: Bool = selection.wrappedValue == option.1
+        let textColor: Color = selected ? .black : Color.white.opacity(0.8)
+        let fillColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.08)
+        return Button {
+            selection.wrappedValue = option.1
+            haptic(.light)
+        } label: {
+            Text(option.0)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundColor(textColor)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(fillColor))
+        }
+        .buttonStyle(.plain)
     }
 }

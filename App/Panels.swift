@@ -96,7 +96,10 @@ struct FilterPanel: View {
     }
 
     private func filterRow(_ filter: FilterDef) -> some View {
-        let selected = settings.filterID == filter.id
+        let selected: Bool = settings.filterID == filter.id
+        let fillColor: Color = Color.white.opacity(selected ? 0.13 : 0.05)
+        let strokeColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1)
+        let strokeWidth: CGFloat = selected ? 1.4 : 0.8
         return Button {
             settings.filterID = filter.id
             haptic(.light)
@@ -122,11 +125,9 @@ struct FilterPanel: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 13)
-                .fill(Color.white.opacity(selected ? 0.13 : 0.05)))
+            .background(RoundedRectangle(cornerRadius: 13).fill(fillColor))
             .overlay(RoundedRectangle(cornerRadius: 13)
-                .stroke(selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1),
-                        lineWidth: selected ? 1.4 : 0.8))
+                .stroke(strokeColor, lineWidth: strokeWidth))
         }
         .buttonStyle(.plain)
     }
@@ -505,40 +506,7 @@ struct ModeMenu: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 7) {
                     ForEach(ShootMode.allCases) { mode in
-                        let selected = settings.shootMode == mode
-                        Button {
-                            settings.shootMode = mode
-                            haptic(.light)
-                            onClose()
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: mode.icon)
-                                    .font(.system(size: 17))
-                                    .foregroundColor(selected ? hexColor(0xFF8A2A) : .white.opacity(0.85))
-                                    .frame(width: 30)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(mode.title)
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(.white)
-                                    Text(mode.subtitle)
-                                        .font(.system(size: 11.5))
-                                        .foregroundColor(.white.opacity(0.5))
-                                }
-                                Spacer()
-                                if selected {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(hexColor(0xFF8A2A))
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 9)
-                            .background(RoundedRectangle(cornerRadius: 13)
-                                .fill(Color.white.opacity(selected ? 0.13 : 0.05)))
-                            .overlay(RoundedRectangle(cornerRadius: 13)
-                                .stroke(selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1),
-                                        lineWidth: selected ? 1.4 : 0.8))
-                        }
-                        .buttonStyle(.plain)
+                        modeRow(mode)
                     }
 
                     // 夜景秒数
@@ -548,20 +516,7 @@ struct ModeMenu: View {
                             .foregroundColor(.white.opacity(0.8))
                         HStack(spacing: 8) {
                             ForEach([3, 5, 8, 10], id: \.self) { seconds in
-                                let selected = settings.nightSeconds == seconds
-                                Button {
-                                    settings.nightSeconds = seconds
-                                    haptic(.light)
-                                } label: {
-                                    Text("\(seconds)s")
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                                        .foregroundColor(selected ? .black : .white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
-                                        .background(Capsule().fill(selected ? hexColor(0xFF8A2A)
-                                                                            : Color.white.opacity(0.1)))
-                                }
-                                .buttonStyle(.plain)
+                                nightChip(seconds)
                             }
                         }
                     }
@@ -574,20 +529,7 @@ struct ModeMenu: View {
                             .foregroundColor(.white.opacity(0.8))
                         HStack(spacing: 8) {
                             ForEach([0, 3, 10], id: \.self) { seconds in
-                                let selected = settings.timerSeconds == seconds
-                                Button {
-                                    settings.timerSeconds = seconds
-                                    haptic(.light)
-                                } label: {
-                                    Text(seconds == 0 ? settings.t("关", "Off") : "\(seconds)s")
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                                        .foregroundColor(selected ? .black : .white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 8)
-                                        .background(Capsule().fill(selected ? hexColor(0xFF8A2A)
-                                                                            : Color.white.opacity(0.1)))
-                                }
-                                .buttonStyle(.plain)
+                                timerChip(seconds)
                             }
                         }
                     }
@@ -605,6 +547,82 @@ struct ModeMenu: View {
         )
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(0.16), lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 20, x: -6)
+    }
+
+    private func modeRow(_ mode: ShootMode) -> some View {
+        let selected: Bool = settings.shootMode == mode
+        let iconColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.85)
+        let fillColor: Color = Color.white.opacity(selected ? 0.13 : 0.05)
+        let strokeColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1)
+        let strokeWidth: CGFloat = selected ? 1.4 : 0.8
+        return Button {
+            settings.shootMode = mode
+            haptic(.light)
+            onClose()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: mode.icon)
+                    .font(.system(size: 17))
+                    .foregroundColor(iconColor)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(mode.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text(mode.subtitle)
+                        .font(.system(size: 11.5))
+                        .foregroundColor(.white.opacity(0.5))
+                }
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(hexColor(0xFF8A2A))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 13).fill(fillColor))
+            .overlay(RoundedRectangle(cornerRadius: 13)
+                .stroke(strokeColor, lineWidth: strokeWidth))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func nightChip(_ seconds: Int) -> some View {
+        let selected: Bool = settings.nightSeconds == seconds
+        let textColor: Color = selected ? .black : .white
+        let fillColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1)
+        return Button {
+            settings.nightSeconds = seconds
+            haptic(.light)
+        } label: {
+            Text("\(seconds)s")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundColor(textColor)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(fillColor))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func timerChip(_ seconds: Int) -> some View {
+        let selected: Bool = settings.timerSeconds == seconds
+        let textColor: Color = selected ? .black : .white
+        let fillColor: Color = selected ? hexColor(0xFF8A2A) : Color.white.opacity(0.1)
+        let label: String = seconds == 0 ? settings.t("关", "Off") : "\(seconds)s"
+        return Button {
+            settings.timerSeconds = seconds
+            haptic(.light)
+        } label: {
+            Text(label)
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundColor(textColor)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(fillColor))
+        }
+        .buttonStyle(.plain)
     }
 }
 

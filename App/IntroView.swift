@@ -159,8 +159,8 @@ struct IntroView: View {
     private func holdView(w: CGFloat, h: CGFloat) -> some View {
         VStack(spacing: 26) {
             TimelineView(.animation) { timeline in
-                let t = timeline.date.timeIntervalSince1970
-                let breathe = 0.5 + 0.5 * sin(t / 0.7)
+                let t: Double = timeline.date.timeIntervalSince1970
+                let breathe: Double = 0.5 + 0.5 * sin(t / 0.7)
                 ZStack {
                     Circle()
                         .fill(RadialGradient(
@@ -260,14 +260,13 @@ struct IntroView: View {
 
     private func yumeView(w: CGFloat, h: CGFloat) -> some View {
         TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSince(yumeStart)
-            let letters = ["Y", "u", "m", "e"]
-            let wordSize = min(w, h) * 0.215
-            let fadeIn = phase(t, 0.05, 0.78)
-            let glowIn = phase(t, 0.85, 1.24)
-            let glowOut = phase(t, 1.22, 1.84)
-            let glow = glowIn * (1 - glowOut)
-            let redness = glowIn
+            let t: Double = timeline.date.timeIntervalSince(yumeStart)
+            let wordSize: CGFloat = min(w, h) * 0.215
+            let fadeIn: Double = phase(t, 0.05, 0.78)
+            let glowIn: Double = phase(t, 0.85, 1.24)
+            let glowOut: Double = phase(t, 1.22, 1.84)
+            let glow: Double = glowIn * (1 - glowOut)
+            let redness: Double = glowIn
             let letterColor = Color(red: 1.0,
                                     green: 1.0 - redness * 0.83,
                                     blue: 1.0 - redness * 0.83)
@@ -289,18 +288,8 @@ struct IntroView: View {
                 // 字母
                 HStack(spacing: 0) {
                     ForEach(0..<4, id: \.self) { i in
-                        let suckStart = 1.22 + Double(3 - i) * 0.085
-                        let suck = phase(t, suckStart, suckStart + 0.42)
-                        let eased = suck * suck
-                        Text(letters[i])
-                            .font(.system(size: wordSize, weight: .medium, design: .serif))
-                            .italic()
-                            .foregroundColor(letterColor)
-                            .shadow(color: hexColor(0xD62027).opacity(0.8 * suck), radius: 12)
-                            .scaleEffect(max(1 - eased * 0.92, 0.08))
-                            .opacity(fadeIn * (1 - phase(suck, 0.68, 1.0)))
-                            .offset(x: eased * wordSize * (1.55 - Double(i) * 0.42),
-                                    y: eased * wordSize * 0.3)
+                        yumeLetter(index: i, t: t, wordSize: wordSize,
+                                   fadeIn: fadeIn, letterColor: letterColor)
                     }
                 }
                 .scaleEffect(0.94 + fadeIn * 0.06)
@@ -308,17 +297,7 @@ struct IntroView: View {
 
                 // 红点 → 挂球
                 if flip < 0.5 {
-                    let pulse = t > 1.22 && t < 1.88
-                        ? 0.7 + 0.3 * sin((t - 1.22) / 0.66 * Double.pi * 2)
-                        : 1.0
-                    Circle()
-                        .fill(RadialGradient(colors: [hexColor(0xFF6B70), hexColor(0xC8141E)],
-                                             center: UnitPoint(x: 0.35, y: 0.3),
-                                             startRadius: 1, endRadius: dotRadius))
-                        .frame(width: dotRadius * 2 * pulse, height: dotRadius * 2 * pulse)
-                        .shadow(color: hexColor(0xD62027).opacity(0.7), radius: 16)
-                        .opacity(fadeIn)
-                        .position(dotPos)
+                    yumeDot(t: t, dotRadius: dotRadius, fadeIn: fadeIn, dotPos: dotPos)
                 } else {
                     OrnamentView(radius: dotRadius * 1.55)
                         .scaleEffect(x: max(abs(cos(flip * Double.pi)), 0.12), y: 1)
@@ -328,6 +307,42 @@ struct IntroView: View {
             }
         }
         .frame(width: w, height: h)
+    }
+
+    private func yumeLetter(index i: Int, t: Double, wordSize: CGFloat,
+                            fadeIn: Double, letterColor: Color) -> some View {
+        let letters: [String] = ["Y", "u", "m", "e"]
+        let suckStart: Double = 1.22 + Double(3 - i) * 0.085
+        let suck: Double = phase(t, suckStart, suckStart + 0.42)
+        let eased: Double = suck * suck
+        let scale: Double = max(1 - eased * 0.92, 0.08)
+        let opacity: Double = fadeIn * (1 - phase(suck, 0.68, 1.0))
+        let offsetX: CGFloat = eased * wordSize * (1.55 - Double(i) * 0.42)
+        let offsetY: CGFloat = eased * wordSize * 0.3
+        return Text(letters[i])
+            .font(.system(size: wordSize, weight: .medium, design: .serif))
+            .italic()
+            .foregroundColor(letterColor)
+            .shadow(color: hexColor(0xD62027).opacity(0.8 * suck), radius: 12)
+            .scaleEffect(scale)
+            .opacity(opacity)
+            .offset(x: offsetX, y: offsetY)
+    }
+
+    private func yumeDot(t: Double, dotRadius: CGFloat, fadeIn: Double,
+                         dotPos: CGPoint) -> some View {
+        let pulse: Double = (t > 1.22 && t < 1.88)
+            ? 0.7 + 0.3 * sin((t - 1.22) / 0.66 * Double.pi * 2)
+            : 1.0
+        let diameter: CGFloat = dotRadius * 2 * pulse
+        return Circle()
+            .fill(RadialGradient(colors: [hexColor(0xFF6B70), hexColor(0xC8141E)],
+                                 center: UnitPoint(x: 0.35, y: 0.3),
+                                 startRadius: 1, endRadius: dotRadius))
+            .frame(width: diameter, height: diameter)
+            .shadow(color: hexColor(0xD62027).opacity(0.7), radius: 16)
+            .opacity(fadeIn)
+            .position(dotPos)
     }
 
     // MARK: - 3. 挂球拖拽
@@ -349,12 +364,13 @@ struct IntroView: View {
                 .animation(.easeOut(duration: 0.2), value: inZone)
 
             TimelineView(.animation) { timeline in
-                let t = timeline.date.timeIntervalSince(ornamentAppearedAt)
-                let hintAlpha = ornamentDragging ? 0.0 : min(max((t - 0.34) / 0.5, 0), 1)
+                let t: Double = timeline.date.timeIntervalSince(ornamentAppearedAt)
+                let hintAlpha: Double = ornamentDragging ? 0.0 : min(max((t - 0.34) / 0.5, 0), 1)
                 ZStack {
                     // 提示光环
                     ForEach(0..<2, id: \.self) { i in
-                        let wave = (t * 0.55 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                        let wave: Double = (t * 0.55 + Double(i) * 0.5)
+                            .truncatingRemainder(dividingBy: 1)
                         Circle()
                             .stroke(Color.white.opacity(0.35 * (1 - wave) * hintAlpha), lineWidth: 1.4)
                             .frame(width: 74 + wave * 64, height: 74 + wave * 64)
@@ -423,30 +439,46 @@ struct IntroView: View {
         }
     }
 
+    private struct FallState {
+        var pos: CGPoint
+        var scaleY: CGFloat
+        var alpha: Double
+        var warmGlow: Double
+    }
+
+    private func fallState(t: Double, w: CGFloat, h: CGFloat) -> FallState {
+        var pos = fallFrom
+        var scaleY: CGFloat = 1
+        var alpha: Double = 1
+        if t < 0.34 {
+            let p = 1 - pow(1 - t / 0.34, 3)
+            pos = CGPoint(x: fallFrom.x + (w / 2 - fallFrom.x) * p,
+                          y: fallFrom.y + (h * 0.18 - fallFrom.y) * p)
+        } else if t < 0.46 {
+            let p = (t - 0.34) / 0.12
+            pos = CGPoint(x: w / 2, y: h * 0.18 + sin(p * Double.pi) * 7)
+            scaleY = 1 - sin(p * Double.pi) * 0.18
+        } else if t < 0.78 {
+            let p = (t - 0.46) / 0.26
+            let eased = p * p * p
+            pos = CGPoint(x: w / 2, y: h * 0.18 + (h * 1.06 - h * 0.18) * eased)
+            alpha = 1 - phase(p, 0.84, 1.0)
+        } else {
+            alpha = 0
+        }
+        let warmGlow = phase(t, 0.72, 1.4) * (1 - phase(t, 2.0, 2.75))
+        return FallState(pos: pos, scaleY: scaleY, alpha: alpha, warmGlow: warmGlow)
+    }
+
     private func fallingView(w: CGFloat, h: CGFloat) -> some View {
         TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSince(fallStart)
-            let radius = min(w, h) * 0.056 * 1.55
-            var pos = fallFrom
-            var scaleY: CGFloat = 1
-            var alpha: Double = 1
-            if t < 0.34 {
-                let p = 1 - pow(1 - t / 0.34, 3)
-                pos = CGPoint(x: fallFrom.x + (w / 2 - fallFrom.x) * p,
-                              y: fallFrom.y + (h * 0.18 - fallFrom.y) * p)
-            } else if t < 0.46 {
-                let p = (t - 0.34) / 0.12
-                pos = CGPoint(x: w / 2, y: h * 0.18 + sin(p * Double.pi) * 7)
-                scaleY = 1 - sin(p * Double.pi) * 0.18
-            } else if t < 0.78 {
-                let p = (t - 0.46) / 0.26
-                let eased = p * p * p
-                pos = CGPoint(x: w / 2, y: h * 0.18 + (h * 1.06 - h * 0.18) * eased)
-                alpha = 1 - phase(p, 0.84, 1.0)
-            } else {
-                alpha = 0
-            }
-            let warmGlow = phase(t, 0.72, 1.4) * (1 - phase(t, 2.0, 2.75))
+            let t: Double = timeline.date.timeIntervalSince(fallStart)
+            let radius: CGFloat = min(w, h) * 0.056 * 1.55
+            let state = fallState(t: t, w: w, h: h)
+            let pos = state.pos
+            let scaleY = state.scaleY
+            let alpha = state.alpha
+            let warmGlow = state.warmGlow
             ZStack {
                 Ellipse()
                     .fill(RadialGradient(colors: [hexColor(0xFFB86B).opacity(0.5 * warmGlow), .clear],
@@ -526,21 +558,7 @@ struct IntroView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(languages) { lang in
-                            let selected = lang.code == selectedLang
-                            Text(lang.label)
-                                .font(.system(size: 14, weight: selected ? .bold : .regular))
-                                .foregroundColor(selected ? .white : Color.white.opacity(0.55))
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .background(
-                                    Capsule().fill(selected ? Color.white.opacity(0.16) : Color.clear)
-                                )
-                                .overlay(
-                                    Capsule().stroke(selected ? Color.white.opacity(0.75)
-                                                              : Color.white.opacity(0.14),
-                                                     lineWidth: 1)
-                                )
-                                .onTapGesture { selectLanguage(lang.code) }
+                            langChip(lang)
                         }
                     }
                     .padding(.horizontal, 18)
@@ -557,8 +575,8 @@ struct IntroView: View {
 
             // 擦雪提示（呼吸）
             TimelineView(.animation) { timeline in
-                let t = timeline.date.timeIntervalSince1970
-                let breathe = 0.5 + 0.5 * sin(t / 0.78 * Double.pi)
+                let t: Double = timeline.date.timeIntervalSince1970
+                let breathe: Double = 0.5 + 0.5 * sin(t / 0.78 * Double.pi)
                 Text(settings.t("❄ 用手擦掉雪", "❄ Wipe the snow"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundColor(.white.opacity(0.75 + breathe * 0.25))
@@ -604,6 +622,22 @@ struct IntroView: View {
             }
         }
         .frame(width: w, height: h)
+    }
+
+    private func langChip(_ lang: LangOption) -> some View {
+        let selected: Bool = lang.code == selectedLang
+        let weight: Font.Weight = selected ? .bold : .regular
+        let textColor: Color = selected ? .white : Color.white.opacity(0.55)
+        let fillColor: Color = selected ? Color.white.opacity(0.16) : Color.clear
+        let strokeColor: Color = selected ? Color.white.opacity(0.75) : Color.white.opacity(0.14)
+        return Text(lang.label)
+            .font(.system(size: 14, weight: weight))
+            .foregroundColor(textColor)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(Capsule().fill(fillColor))
+            .overlay(Capsule().stroke(strokeColor, lineWidth: 1))
+            .onTapGesture { selectLanguage(lang.code) }
     }
 
     private func selectLanguage(_ code: String) {
