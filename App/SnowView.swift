@@ -89,7 +89,7 @@ final class SnowModel: ObservableObject {
                     swayAmp: 8,
                     isStar: false,
                     vx: Double(velocity.width) * 0.25 + Double.random(in: -40...40),
-                    vy: Double(velocity.height) * 0.25 + Double.random(in: -70...-10),
+                    vy: Double(velocity.height) * 0.25 + Double.random(in: -70.0 ... -10.0),
                     burst: true))
             }
         }
