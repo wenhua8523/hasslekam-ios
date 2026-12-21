@@ -1,5 +1,7 @@
+import AVFoundation
 import CoreMotion
 import SwiftUI
+import UIKit
 
 // MARK: - 斜切 H 字标路径（三斜条）
 
@@ -624,6 +626,28 @@ struct ViewfinderView: View {
     @State private var focusScale: CGFloat = 1.4
     @State private var focusOpacity: Double = 0
 
+    /// 出画面后诊断行自动消失。
+    private var previewLive: Bool {
+        camera.authorized && camera.isRunning && camera.hasInput
+    }
+
+    private var diagnosticText: String {
+        let auth: String
+        switch camera.authStatus {
+        case .authorized: auth = "已授权"
+        case .notDetermined: auth = "未决定"
+        case .denied: auth = "已拒绝"
+        case .restricted: auth = "受限制"
+        @unknown default: auth = "未知"
+        }
+        var text = "权限:\(auth) · Session:\(camera.isRunning ? "运行" : "未运行")"
+            + " · 输入:\(camera.hasInput ? "有" : "无")"
+        if let error = camera.lastError {
+            text += " · \(error)"
+        }
+        return text
+    }
+
     var body: some View {
         GeometryReader { geo in
             ZStack {
@@ -633,13 +657,41 @@ struct ViewfinderView: View {
                 } else {
                     LinearGradient(colors: [hexColor(0x1C2733), hexColor(0x0E141C)],
                                    startPoint: .top, endPoint: .bottom)
-                    VStack(spacing: 8) {
+                    VStack(spacing: 10) {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 30))
                             .foregroundColor(.white.opacity(0.5))
                         Text(settings.t("需要相机权限才能取景", "Camera permission needed"))
                             .font(.system(size: 13))
                             .foregroundColor(.white.opacity(0.7))
+                        if camera.authStatus == .denied
+                            || camera.authStatus == .restricted {
+                            Button {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            } label: {
+                                Text(settings.t("去设置打开", "Open Settings"))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 8)
+                                    .background(Capsule().fill(hexColor(0xD62027)))
+                            }
+                            .buttonStyle(.plain)
+                        } else if camera.authStatus == .notDetermined {
+                            Button {
+                                camera.start()
+                            } label: {
+                                Text(settings.t("允许相机权限", "Allow Camera"))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 18)
+                                    .padding(.vertical, 8)
+                                    .background(Capsule().fill(hexColor(0xD62027)))
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 if let overlay = doubleOverlay {
@@ -656,6 +708,23 @@ struct ViewfinderView: View {
                                startPoint: UnitPoint(x: 0.5, y: 0.62),
                                endPoint: .bottom)
                     .allowsHitTesting(false)
+                if !previewLive {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Text(diagnosticText)
+                                .font(.system(size: 10, weight: .medium,
+                                              design: .monospaced))
+                                .foregroundColor(.white.opacity(0.75))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Color.black.opacity(0.55)))
+                            Spacer()
+                        }
+                    }
+                    .padding(10)
+                    .allowsHitTesting(false)
+                }
                 if let point = focusPoint {
                     RoundedRectangle(cornerRadius: 3)
                         .stroke(hexColor(0xFFC93C), lineWidth: 1.6)

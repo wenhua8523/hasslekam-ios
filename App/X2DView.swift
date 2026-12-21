@@ -391,6 +391,7 @@ struct X2DView: View {
             .overlay(Circle().stroke(strokeColor, lineWidth: strokeWidth))
         }
         .buttonStyle(.plain)
+        .disabled(camera.isSwitchingLens)
     }
 
     private func evDial(scale s: CGFloat) -> some View {

@@ -3,6 +3,7 @@ import MediaPlayer
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var settings = SettingsStore()
     @StateObject private var camera = CameraManager()
     @StateObject private var snowModel = SnowModel()
@@ -40,8 +41,10 @@ struct ContentView: View {
     @State private var remaining: Int = 999
 
     init() {
-        let seen = UserDefaults.standard.string(forKey: "intro_seen") == "8.0 Noel"
-        _showIntro = State(initialValue: !seen)
+        // 冷启动仪式感：每次进程冷启动都完整播 intro，
+        // intro_seen 只记录不拦截。热启动回前台走 scenePhase，
+        // 只恢复相机，不触发任何动画（见下方 onChange）。
+        _showIntro = State(initialValue: true)
         let body = UserDefaults.standard.string(forKey: "bodyMode") ?? "xpan"
         _focalID = State(initialValue: body == "x2d" ? "60" : "23")
     }
@@ -205,6 +208,14 @@ struct ContentView: View {
         .onChange(of: settings.flash) { _, newValue in
             camera.setTorch(newValue == .torch)
         }
+        .onChange(of: scenePhase) { _, phase in
+            // 从设置改完权限回来、或被其他 App 中断后回前台：
+            // 重新检查权限并确保 session 在跑（start 幂等）。
+            if phase == .active {
+                camera.start()
+                updateRotation()
+            }
+        }
     }
 
     // MARK: 主界面
@@ -287,14 +298,17 @@ struct ContentView: View {
         let level = UIDevice.current.batteryLevel
         batteryLevel = level >= 0 ? Double(level) : 0.8
         remaining = ImagePipeline.estimatedRemaining()
-        camera.start()
+        // 已授权直接启动取景（intro 期间预热）；未决定时不弹权限框
+        // 打断启动仪式，等 introFinished 的 camera.start() 再请求。
+        // 已授权后每次冷启动都不会再弹。
+        if AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+            camera.start()
+        }
         camera.setEV(settings.evBias)
         camera.setTorch(settings.flash == .torch)
         updateRotation()
-        if !showIntro, settings.bodyMode == .x2d,
-           UserDefaults.standard.string(forKey: "x2d_boot_seen") != "8.0 Noel" {
-            bootState = .waitingPower
-        }
+        // X2D 开机动画由 introFinished 在选 X2D 后触发，
+        // 这里不再按 x2d_boot_seen 拦截冷启动这一次。
         snowModel.size = size
     }
 
@@ -308,6 +322,9 @@ struct ContentView: View {
 
     private func introFinished(mode: BodyMode, size: CGSize) {
         UserDefaults.standard.set("8.0 Noel", forKey: "intro_seen")
+        // 先 start 再 switchLens：保证 configure 排在切镜头前面入队，
+        // 末尾还有一次 start 兜底（幂等）。
+        camera.start()
         settings.bodyMode = mode
         focalID = mode == .x2d ? "60" : "23"
         if let option = focalOptions.first(where: { $0.id == focalID }) {
@@ -338,8 +355,10 @@ struct ContentView: View {
             snowModel.flakes = []
             snowModel.ground = Array(repeating: 0, count: 48)
         }
-        if mode == .x2d,
-           UserDefaults.standard.string(forKey: "x2d_boot_seen") != "8.0 Noel" {
+        // 冷启动（及设置重看）选 X2D 后必接开机动画等待长按电源，
+        // x2d_boot_seen 只记录、不拦截。会话内切机身仍只播首次，
+        // 见 switchBody。
+        if mode == .x2d {
             bootState = .waitingPower
         }
         camera.start()

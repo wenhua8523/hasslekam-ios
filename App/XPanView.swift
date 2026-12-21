@@ -334,6 +334,7 @@ struct XPanView: View {
                 .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
         }
         .buttonStyle(.plain)
+        .disabled(camera.isSwitchingLens)
     }
 
     private func focalLadderItem(_ option: FocalOption) -> some View {
@@ -355,5 +356,6 @@ struct XPanView: View {
                 .overlay(Capsule().stroke(strokeColor, lineWidth: 0.8))
         }
         .buttonStyle(.plain)
+        .disabled(camera.isSwitchingLens)
     }
 }
